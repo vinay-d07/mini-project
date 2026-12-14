@@ -6,9 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pothole Reporter – Bengaluru</title>
     <meta name="theme-color" content="#1d4ed8" />
+    <meta name="description" content="Photograph a pothole in Bengaluru, see its severity and find who is responsible for the road." />
+    <!-- Start the map tile connection early. -->
+    <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
+    <style>
+      /* Shown until the app's JavaScript runs, so the screen is never blank. */
+      html, body { margin: 0; background: #f6f6f4; }
+      @media (prefers-color-scheme: dark) { html, body { background: #0f0f11; } }
+      .boot { position: fixed; inset: 0; display: flex; flex-direction: column; font: 15px system-ui, sans-serif; }
+      .boot-bar { height: 56px; border-bottom: 1px solid #e3e2de; background: #fff; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-weight: 700; color: #15140f; }
+      .boot-bar i { width: 32px; height: 32px; border-radius: 8px; background: #1d4ed8; }
+      .boot-map { flex: 1; background: linear-gradient(90deg, #ecebe7 0 40%, #f4f3f0 50%, #ecebe7 60% 100%) 0 0 / 300% 100%; animation: boot 1.4s linear infinite; }
+      @keyframes boot { to { background-position: -150% 0; } }
+      @media (prefers-color-scheme: dark) {
+        .boot-bar { background: #17171a; border-color: #2c2c31; color: #f3f2ef; }
+        .boot-map { background-image: linear-gradient(90deg, #17171a 0 40%, #1e1e22 50%, #17171a 60% 100%); }
+      }
+      @media (prefers-reduced-motion: reduce) { .boot-map { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" aria-label="Loading Pothole Reporter" role="status">
+        <div class="boot-bar"><i></i>Pothole Reporter</div>
+        <div class="boot-map"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

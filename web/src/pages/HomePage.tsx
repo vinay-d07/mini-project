@@ -1,9 +1,9 @@
 // Pattern 4 — Dashboard / Overview. A read-only glance: where are the active
 // potholes in Bengaluru right now? Actions link out (capture, report detail).
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Map as LMap } from 'leaflet'
 import MapView from '../components/MapView.tsx'
-import { ReportBadge } from '../components/Severity.tsx'
+import { ReportBadge, StatusTag } from '../components/Severity.tsx'
 import { useReports } from '../lib/useReports.ts'
 import { href, navigate } from '../lib/router.ts'
 import { coords, timeAgo } from '../lib/format.ts'
@@ -11,6 +11,16 @@ import { corporationName } from '../lib/area.ts'
 import { store } from '../lib/store/index.ts'
 import { loadSampleReports } from '../lib/samples.ts'
 import { getLocation } from '../lib/geo.ts'
+import { isOpen } from '../lib/reports.ts'
+import type { SeverityLevel } from '../lib/severity.ts'
+import { warmUpCamera } from '../lib/warmup.ts'
+
+const LEGEND: { key: SeverityLevel; label: string; letter: string }[] = [
+  { key: 'high', label: 'High', letter: 'H' },
+  { key: 'medium', label: 'Medium', letter: 'M' },
+  { key: 'low', label: 'Low', letter: 'L' },
+  { key: 'none', label: 'Unverified', letter: '?' },
+]
 
 export default function HomePage({ peekId }: { peekId: string | null }) {
   const { reports, error, refresh } = useReports()
@@ -19,9 +29,19 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
   const [locateError, setLocateError] = useState<string | null>(null)
   const [loadingSamples, setLoadingSamples] = useState(false)
 
-  const active = (reports ?? []).filter((r) => r.status === 'active')
+  // Severity layers the user has switched off in the legend.
+  const [hidden, setHidden] = useState<SeverityLevel[]>([])
+
+  const active = useMemo(() => (reports ?? []).filter(isOpen), [reports])
+  const shown = useMemo(() => active.filter((r) => !hidden.includes(r.severity)), [active, hidden])
+  const counts = useMemo(() => {
+    const c: Record<SeverityLevel, number> = { high: 0, medium: 0, low: 0, none: 0 }
+    for (const r of active) c[r.severity]++
+    return c
+  }, [active])
   const peek = active.find((r) => r.id === peekId)
-  const high = active.filter((r) => r.severity === 'high').length
+  const high = counts.high
+  const working = active.filter((r) => r.status === 'in_progress').length
   const monthAgo = Date.now() - 30 * 86400_000
   const fixed30 = (reports ?? []).filter((r) => r.fixedAt && new Date(r.fixedAt).getTime() > monthAgo).length
 
@@ -60,7 +80,7 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
 
   return (
     <main className={`home ${peek ? 'peeking' : ''}`} aria-labelledby="home-title">
-      <MapView reports={active} selectedId={peekId} onSelect={select} fitToReports onMapReady={setMap} className="home-map" />
+      <MapView reports={shown} selectedId={peekId} onSelect={select} fitToReports onMapReady={setMap} className="home-map" />
 
       <section className="map-card summary" aria-labelledby="home-title">
         <h1 id="home-title">Active potholes</h1>
@@ -89,19 +109,28 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
                 <dd>{fixed30}</dd>
               </div>
             </dl>
-            <div className="map-legend" aria-label="Map legend">
-              <span>
-                <i style={{ background: 'var(--sev-high)' }} /> High
-              </span>
-              <span>
-                <i style={{ background: 'var(--sev-medium)' }} /> Medium
-              </span>
-              <span>
-                <i style={{ background: 'var(--sev-low)' }} /> Low
-              </span>
-              <span>
-                <i style={{ background: 'var(--sev-none)' }} /> Unverified
-              </span>
+            <div className="map-legend" role="group" aria-label="Show severities on the map">
+              {LEGEND.map((l) => {
+                const on = !hidden.includes(l.key)
+                return (
+                  <button
+                    key={l.key}
+                    className={`legend-toggle sev-${l.key}`}
+                    aria-pressed={on}
+                    onClick={() => setHidden((h) => (on ? [...h, l.key] : h.filter((x) => x !== l.key)))}
+                    title={on ? `Hide ${l.label.toLowerCase()} severity pins` : `Show ${l.label.toLowerCase()} severity pins`}
+                  >
+                    <i aria-hidden>{l.letter}</i>
+                    {l.label}
+                    <span className="legend-count">{counts[l.key]}</span>
+                  </button>
+                )
+              })}
+              {working > 0 && (
+                <span className="legend-note">
+                  <i className="legend-wrench" aria-hidden /> {working} being repaired
+                </span>
+              )}
             </div>
             {active.length === 0 ? (
               <div className="summary-empty">
@@ -147,7 +176,15 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
       )}
 
       {!peek && (
-        <a className="shutter" href={href.capture()} aria-label="Report a pothole: open camera">
+        <a
+          className="shutter"
+          href={href.capture()}
+          aria-label="Report a pothole: open camera"
+          // Start loading the camera page and detector as soon as the finger lands.
+          onPointerEnter={warmUpCamera}
+          onPointerDown={warmUpCamera}
+          onFocus={warmUpCamera}
+        >
           <span className="shutter-ring" aria-hidden>
             <span className="shutter-core" />
           </span>
@@ -164,7 +201,10 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
           </button>
           <img className="peek-photo" src={peek.photoUrl} alt="Reported pothole" />
           <div className="peek-body">
-            <ReportBadge r={peek} withScore />
+            <div className="peek-tags">
+              <ReportBadge r={peek} withScore />
+              {peek.status === 'in_progress' && <StatusTag status="in_progress" />}
+            </div>
             <h2 id="peek-title">{peek.address ?? coords(peek.lat, peek.lng)}</h2>
             <p className="muted">
               {peek.area ? `Ward ${peek.area.ward} ${peek.area.wardName} · ${corporationName(peek.area.corporation)}` : 'Ward not identified'}

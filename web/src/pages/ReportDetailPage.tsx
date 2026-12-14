@@ -6,14 +6,13 @@ import { coords, timeAgo } from '../lib/format.ts'
 import { href } from '../lib/router.ts'
 import { corporationName, findWard, loadWards } from '../lib/area.ts'
 import { findAuthority } from '../lib/authority.ts'
-import { ReportBadge } from '../components/Severity.tsx'
+import { ReportBadge, StatusTag } from '../components/Severity.tsx'
+import RepairTimeline, { fmtDate, useUpdates } from '../components/RepairTimeline.tsx'
+import { STATUS_LABEL, isOpen } from '../lib/reports.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import MapView from '../components/MapView.tsx'
 
 type Tab = 'overview' | 'responsible'
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export default function ReportDetailPage({ id }: { id: string }) {
   const { reports, error, replace } = useReports()
@@ -21,6 +20,7 @@ export default function ReportDetailPage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmFix, setConfirmFix] = useState(false)
+  const [confirmReopen, setConfirmReopen] = useState(false)
   const [flash, setFlash] = useState<string | null>(() => {
     const f = sessionStorage.getItem('flash')
     sessionStorage.removeItem('flash')
@@ -29,6 +29,7 @@ export default function ReportDetailPage({ id }: { id: string }) {
   const [outline, setOutline] = useState<GeoJSON.Feature | null>(null)
 
   const r = reports?.find((x) => x.id === id)
+  const { updates, error: historyError } = useUpdates(r)
 
   // Draw the ward boundary on the small map.
   const lat = r?.lat
@@ -70,6 +71,9 @@ export default function ReportDetailPage({ id }: { id: string }) {
     )
   }
 
+  // The latest official "repaired" update with a photo gives the before/after pair.
+  const afterPhoto = r.status === 'fixed' ? [...(updates ?? [])].reverse().find((u) => u.action === 'fixed' && u.photoUrl) : undefined
+  const rejection = r.status === 'rejected' ? [...(updates ?? [])].reverse().find((u) => u.action === 'rejected') : undefined
   const title = r.address ?? `Pothole at ${coords(r.lat, r.lng)}`
   const authority = findAuthority(r.road, r.area)
 
@@ -98,6 +102,19 @@ export default function ReportDetailPage({ id }: { id: string }) {
       setBusy(false)
     }
   }
+  async function reopen() {
+    setBusy(true)
+    setActionError(null)
+    try {
+      replace(await store.reopen(id))
+      setConfirmReopen(false)
+      setFlash('reopened')
+    } catch {
+      setActionError("Couldn't reopen the report. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const flashText =
     flash === 'new'
@@ -108,7 +125,9 @@ export default function ReportDetailPage({ id }: { id: string }) {
           ? 'Thanks. Your confirmation was added.'
           : flash === 'fixed'
             ? 'Marked as fixed.'
-            : null
+            : flash === 'reopened'
+              ? 'Reopened. The pothole is back on the map and in the officials’ queue.'
+              : null
 
   return (
     <main className="page detail" aria-labelledby="detail-title">
@@ -123,6 +142,7 @@ export default function ReportDetailPage({ id }: { id: string }) {
           <h1 id="detail-title">{title}</h1>
           <div className="meta">
             <ReportBadge r={r} withScore />
+            {r.status === 'in_progress' && <StatusTag status="in_progress" />}
             <span>{r.area ? `Ward ${r.area.ward} ${r.area.wardName}` : 'Ward not identified'}</span>
             <span>Reported {timeAgo(r.createdAt)}</span>
             <span>
@@ -130,7 +150,14 @@ export default function ReportDetailPage({ id }: { id: string }) {
             </span>
           </div>
         </div>
-        {r.status === 'active' && (
+        {r.status === 'fixed' && (
+          <div className="head-actions">
+            <button className="btn" onClick={() => setConfirmReopen(true)} disabled={busy}>
+              Not fixed? Reopen
+            </button>
+          </div>
+        )}
+        {isOpen(r) && (
           <div className="head-actions">
             <button className="btn" onClick={() => setConfirmFix(true)} disabled={busy}>
               Mark fixed
@@ -156,6 +183,12 @@ export default function ReportDetailPage({ id }: { id: string }) {
         </p>
       )}
 
+      {rejection && (
+        <p className="banner info" role="note">
+          Officials rejected this report{rejection.officer ? ` (${rejection.officer})` : ''}: {rejection.note ?? 'no reason given'}.
+        </p>
+      )}
+
       <div className="tabs" role="tablist" aria-label="Report sections">
         <button role="tab" id="tab-overview" aria-selected={tab === 'overview'} aria-controls="panel-overview" onClick={() => setTab('overview')}>
           Overview
@@ -167,9 +200,26 @@ export default function ReportDetailPage({ id }: { id: string }) {
 
       {tab === 'overview' && (
         <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="detail-grid">
-          <figure className="detail-photo">
-            <img src={r.photoUrl} alt={`Pothole at ${title}`} />
-          </figure>
+          <div className="detail-main">
+            {afterPhoto ? (
+              <div className="before-after">
+                <figure className="detail-photo">
+                  <img src={r.photoUrl} alt={`Pothole at ${title}, before repair`} />
+                  <figcaption>Before · {fmtDate(r.createdAt)}</figcaption>
+                </figure>
+                <figure className="detail-photo">
+                  <img src={afterPhoto.photoUrl!} alt={`The same spot after repair`} />
+                  <figcaption>After · {fmtDate(afterPhoto.createdAt)}</figcaption>
+                </figure>
+              </div>
+            ) : (
+              <figure className="detail-photo">
+                <img src={r.photoUrl} alt={`Pothole at ${title}`} />
+              </figure>
+            )}
+            <h2 className="section-title">Repair history</h2>
+            <RepairTimeline r={r} updates={updates} error={historyError} />
+          </div>
           <div className="detail-side">
             <h2 className="section-title">Assessment</h2>
             <dl className="kv">
@@ -201,7 +251,7 @@ export default function ReportDetailPage({ id }: { id: string }) {
               )}
               <div>
                 <dt>Status</dt>
-                <dd>{r.status === 'fixed' && r.fixedAt ? `Fixed on ${fmtDate(r.fixedAt)}` : 'Active'}</dd>
+                <dd>{r.status === 'fixed' && r.fixedAt ? `Fixed on ${fmtDate(r.fixedAt)}` : STATUS_LABEL[r.status]}</dd>
               </div>
               <div>
                 <dt>First reported</dt>
@@ -307,6 +357,15 @@ export default function ReportDetailPage({ id }: { id: string }) {
         busy={busy}
         onCancel={() => setConfirmFix(false)}
         onConfirm={markFixed}
+      />
+      <ConfirmDialog
+        open={confirmReopen}
+        title={`Reopen the pothole on ${title}?`}
+        body="It goes back on the map and into the officials’ work queue. Do this only if you’ve seen it’s still broken or came back."
+        confirmLabel="Reopen report"
+        busy={busy}
+        onCancel={() => setConfirmReopen(false)}
+        onConfirm={reopen}
       />
     </main>
   )

@@ -31,10 +31,24 @@ Phone (PWA)
 Map page: all active potholes (Leaflet), filter by severity, upvote "still there", mark fixed
 ```
 
+## Two apps (spec 04)
+- Citizen app: `web/src`, port 5173, PWA.
+- Admin app (repair desk): `web/admin`, port 3001, own Vite config (`vite.admin.config.ts`), no service worker,
+  no detector. It imports shared code from `web/src/lib` and `web/src/components`.
+- Officials create accounts themselves (Supabase Auth email + password); a trigger on `auth.users`
+  (`003_admin_accounts.sql`) adds each new account to `officials`.
+
+## Repair desk (spec 03)
+Officials sign in, see a priority-ranked queue, and log work. Each action is a row in
+`work_updates` (public), written only through `submit_work_update()`, which checks the caller is in `officials`.
+Statuses: active → in_progress → fixed, or rejected; reopened → active.
+
 ## Data model (Postgres)
 - `potholes`: id, location `geography(Point)`, photo_url, severity (low/medium/high), score, confidence, status (active/fixed), ward_id, road_name, upvotes, created_at
 - `wards`: id, name, zone, boundary `geography(MultiPolygon)`, engineer_name, engineer_email, office_phone
 - `road_contracts`: id, ward_id, road_name, contractor, work_order_no, amount, completion_date, defect_liability_until
+- `officials`: user_id (auth.users), name, department
+- `work_updates`: id, pothole_id, action (in_progress/fixed/rejected/reopened/note), note, officer, department, cost_inr, photo_path, by_official, created_at
 - `complaints`: id, pothole_id, recipient, body, created_at
 
 Duplicate check: a new report within 15 m of an active pothole counts as an upvote on that pothole, not a new record.

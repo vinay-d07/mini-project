@@ -1,4 +1,5 @@
 import { href, type Route } from '../lib/router.ts'
+import { ADMIN_URL } from '../lib/links.ts'
 
 export default function TopBar({ route }: { route: Route }) {
   const onMap = route.page === 'home'
@@ -23,6 +24,10 @@ export default function TopBar({ route }: { route: Route }) {
         </a>
         <a href={href.reports()} aria-current={onReports ? 'page' : undefined}>
           Reports
+        </a>
+        {/* The repair desk is a separate site for government officials. */}
+        <a href={ADMIN_URL} target="_blank" rel="noreferrer" title="Repair desk for government officials (opens the admin app)">
+          Officials<span aria-hidden>&nbsp;↗</span>
         </a>
       </nav>
       {route.page === 'report' && (

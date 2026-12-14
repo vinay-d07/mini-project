@@ -1,0 +1,122 @@
+/* Admin app only. Shares tokens and components with the citizen app (index.css, App.css). */
+
+.admin-user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  text-align: right;
+  min-width: 0;
+  margin-right: 4px;
+}
+.admin-who strong {
+  color: var(--text-h);
+  font-size: 14px;
+}
+.admin-who span {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sign in / create account */
+.auth {
+  flex: 1;
+  display: grid;
+  place-items: start center;
+  padding: 48px 16px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  background: var(--l1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-head h1 {
+  font-size: 22px;
+  line-height: 28px;
+}
+.auth-switch {
+  width: 100%;
+}
+.auth-switch button {
+  flex: 1;
+  justify-content: center;
+}
+.auth-switch button[aria-selected='true'] {
+  background: var(--l1);
+  color: var(--text-h);
+  box-shadow: var(--shadow-1);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.auth-form .btn {
+  margin-top: 4px;
+}
+.auth-foot {
+  text-align: center;
+}
+
+/* Map tab */
+.desk-map {
+  position: relative;
+  height: min(620px, 65vh);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.desk-map-empty {
+  position: absolute;
+  z-index: 500;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: var(--l2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+}
+
+@media (max-width: 767.98px) {
+  .admin-who {
+    display: none;
+  }
+  .admin-app .brand-text {
+    display: flex;
+  }
+  .admin-app .brand-text span {
+    display: none;
+  }
+  .auth {
+    padding: 16px 12px;
+  }
+  .auth-card {
+    padding: 20px;
+  }
+  .desk-map {
+    height: 60vh;
+  }
+}

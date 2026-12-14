@@ -1,14 +1,16 @@
 // Pattern 1 — List / Index: search, one Filters control, framed table, pagination.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useReports } from '../lib/useReports.ts'
-import { SEVERITY_RANK, type Report, type ReportStatus } from '../lib/reports.ts'
+import { SEVERITY_RANK, STATUS_LABEL, isOpen, type Report, type ReportStatus } from '../lib/reports.ts'
 import { coords, timeAgo } from '../lib/format.ts'
 import { href, navigate } from '../lib/router.ts'
 import type { SeverityLevel } from '../lib/severity.ts'
-import { ReportBadge } from '../components/Severity.tsx'
+import { ReportBadge, StatusTag } from '../components/Severity.tsx'
 
 type SortKey = 'severity' | 'reported' | 'confirmations' | 'ward'
-type Filters = { status: ReportStatus | 'all'; severity: SeverityLevel[]; corporation: string[] }
+// 'open' = reported or repair in progress (still on the road).
+type StatusFilter = 'open' | Exclude<ReportStatus, 'active'> | 'all'
+type Filters = { status: StatusFilter; severity: SeverityLevel[]; corporation: string[] }
 
 const PAGE_SIZE = 12
 const SEVERITIES: { key: SeverityLevel; label: string }[] = [
@@ -17,12 +19,19 @@ const SEVERITIES: { key: SeverityLevel; label: string }[] = [
   { key: 'low', label: 'Low' },
   { key: 'none', label: 'Not AI-verified' },
 ]
+const STATUS_OPTIONS: { key: StatusFilter; label: string }[] = [
+  { key: 'open', label: 'Open' },
+  { key: 'in_progress', label: STATUS_LABEL.in_progress },
+  { key: 'fixed', label: 'Fixed' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: 'all', label: 'All' },
+]
 const CORPORATIONS = ['Central', 'East', 'North', 'South', 'West']
 
 export default function ReportsPage() {
   const { reports, error, refresh } = useReports()
   const [query, setQuery] = useState('')
-  const [filters, setFilters] = useState<Filters>({ status: 'active', severity: [], corporation: [] })
+  const [filters, setFilters] = useState<Filters>({ status: 'open', severity: [], corporation: [] })
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'severity', dir: -1 })
   const [page, setPage] = useState(0)
@@ -53,7 +62,7 @@ export default function ReportsPage() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = (reports ?? []).filter((r) => {
-      if (filters.status !== 'all' && r.status !== filters.status) return false
+      if (filters.status === 'open' ? !isOpen(r) : filters.status !== 'all' && r.status !== filters.status) return false
       if (filters.severity.length && !filters.severity.includes(r.severity)) return false
       if (filters.corporation.length && !(r.area && filters.corporation.includes(r.area.corporation))) return false
       if (!q) return true
@@ -83,7 +92,7 @@ export default function ReportsPage() {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const chips: { label: string; clear: () => void }[] = [
     ...(filters.status !== 'all'
-      ? [{ label: `Status: ${filters.status === 'active' ? 'Active' : 'Fixed'}`, clear: () => setF({ status: 'all' }) }]
+      ? [{ label: `Status: ${STATUS_OPTIONS.find((o) => o.key === filters.status)!.label}`, clear: () => setF({ status: 'all' }) }]
       : []),
     ...filters.severity.map((s) => ({
       label: `Severity: ${SEVERITIES.find((x) => x.key === s)!.label}`,
@@ -152,10 +161,10 @@ export default function ReportsPage() {
             <div id="filters-panel" className="popover" role="dialog" aria-label="Filters">
               <fieldset>
                 <legend>Status</legend>
-                {(['active', 'fixed', 'all'] as const).map((s) => (
-                  <label key={s} className="opt">
-                    <input type="radio" name="status" checked={filters.status === s} onChange={() => setF({ status: s })} />
-                    {s === 'active' ? 'Active' : s === 'fixed' ? 'Fixed' : 'All'}
+                {STATUS_OPTIONS.map((s) => (
+                  <label key={s.key} className="opt">
+                    <input type="radio" name="status" checked={filters.status === s.key} onChange={() => setF({ status: s.key })} />
+                    {s.label}
                   </label>
                 ))}
               </fieldset>
@@ -224,7 +233,7 @@ export default function ReportsPage() {
                 <tr key={r.id} className="row-link" onClick={() => navigate(href.report(r.id))}>
                   <td>
                     <div className="cell-pothole">
-                      <img src={r.photoUrl} alt="" loading="lazy" />
+                      <img src={r.photoUrl} alt="" loading="lazy" decoding="async" />
                       <a href={href.report(r.id)} onClick={(e) => e.stopPropagation()}>
                         {r.address ?? coords(r.lat, r.lng)}
                       </a>
@@ -243,7 +252,10 @@ export default function ReportsPage() {
                     )}
                   </td>
                   <td>
-                    <ReportBadge r={r} />
+                    <div className="badge-stack">
+                      <ReportBadge r={r} />
+                      {r.status === 'in_progress' && <StatusTag status="in_progress" />}
+                    </div>
                   </td>
                   <td className="num">{r.upvotes}</td>
                   <td>

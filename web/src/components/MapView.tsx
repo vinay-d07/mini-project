@@ -1,12 +1,82 @@
-import { useEffect, useRef } from 'react'
-import { CircleMarker, GeoJSON, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import type { Map as LMap } from 'leaflet'
+import { memo, useEffect, useRef } from 'react'
+import { GeoJSON, MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import L, { type Map as LMap } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Report } from '../lib/reports.ts'
 import { FIXED_COLOR, SEVERITY_COLOR, SEVERITY_LABEL } from '../lib/format.ts'
+import type { SeverityLevel } from '../lib/severity.ts'
 
 const BENGALURU: [number, number] = [12.9716, 77.5946]
 
+// ---- Pins -------------------------------------------------------------------
+// A teardrop pin in the severity colour with a letter (H / M / L / ?), so the
+// severity is readable without colour. A blue spanner badge = repair in progress.
+// Icons are cached: hundreds of pins share a handful of icon objects.
+const GLYPH: Record<SeverityLevel, string> = { high: 'H', medium: 'M', low: 'L', none: '?' }
+const iconCache = new Map<string, L.DivIcon>()
+
+function pinIcon(r: Report, selected: boolean): L.DivIcon {
+  const fixed = r.status === 'fixed'
+  const working = r.status === 'in_progress'
+  const key = `${fixed ? 'fixed' : r.severity}|${working}|${selected}`
+  let icon = iconCache.get(key)
+  if (!icon) {
+    const color = fixed ? FIXED_COLOR : SEVERITY_COLOR[r.severity]
+    const glyph = fixed ? '✓' : GLYPH[r.severity]
+    const badge = working
+      ? `<circle cx="23" cy="6" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.5"/>
+         <path d="M21 8.2l3.2-3.2M23.4 4.4a1.5 1.5 0 1 0 1.4 1.4" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+      : ''
+    icon = L.divIcon({
+      className: `pin${selected ? ' pin-selected' : ''}${r.severity === 'high' && !fixed ? ' pin-high' : ''}`,
+      html: `<svg viewBox="0 0 30 38" width="30" height="38" aria-hidden="true">
+        <path d="M15 37C15 37 3 24.6 3 15.2A12 12 0 0 1 27 15.2C27 24.6 15 37 15 37Z" fill="${color}" stroke="#fff" stroke-width="2"/>
+        <text x="15" y="19.6" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${glyph}</text>
+        ${badge}
+      </svg>`,
+      iconSize: [30, 38],
+      iconAnchor: [15, 37],
+      tooltipAnchor: [0, -34],
+    })
+    iconCache.set(key, icon)
+  }
+  return icon
+}
+
+const Pin = memo(function Pin({
+  r,
+  selected,
+  onSelect,
+}: {
+  r: Report
+  selected: boolean
+  onSelect?: (id: string) => void
+}) {
+  const label = `${r.status === 'fixed' ? 'Fixed' : SEVERITY_LABEL[r.severity]}${
+    r.status === 'in_progress' ? ', repair in progress' : ''
+  }: ${r.address ?? 'pothole'}`
+  return (
+    <Marker
+      position={[r.lat, r.lng]}
+      icon={pinIcon(r, selected)}
+      // Worse potholes draw on top of milder ones nearby; the selected pin above all.
+      zIndexOffset={selected ? 1000 : r.severity === 'high' ? 300 : r.severity === 'medium' ? 200 : 100}
+      eventHandlers={onSelect ? { click: () => onSelect(r.id) } : undefined}
+      interactive={!!onSelect}
+      keyboard={!!onSelect}
+      title={onSelect ? label : undefined}
+      alt={label}
+    >
+      {onSelect && (
+        <Tooltip direction="top" opacity={1}>
+          {label}
+        </Tooltip>
+      )}
+    </Marker>
+  )
+})
+
+// ---- Map --------------------------------------------------------------------
 interface Props {
   reports: Report[]
   selectedId?: string | null
@@ -85,6 +155,9 @@ export default function MapView({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
+        // Fewer tile requests while panning/zooming on phones.
+        updateWhenZooming={false}
+        keepBuffer={3}
       />
       {outline && (
         <GeoJSON
@@ -95,28 +168,9 @@ export default function MapView({
         />
       )}
       <Controller reports={reports} selected={selected} fitToReports={fitToReports} onMapReady={onMapReady} />
-      {reports.map((r) => {
-        const color = r.status === 'fixed' ? FIXED_COLOR : SEVERITY_COLOR[r.severity]
-        const isSel = r.id === selectedId
-        const label = `${r.status === 'fixed' ? 'Fixed' : SEVERITY_LABEL[r.severity]}: ${r.address ?? 'pothole'}`
-        return (
-          <CircleMarker
-            key={r.id}
-            center={[r.lat, r.lng]}
-            radius={(isSel ? 11 : 8) + Math.min(r.upvotes - 1, 6)}
-            pathOptions={{
-              color: isSel ? '#0b1020' : '#ffffff',
-              weight: isSel ? 3 : 2,
-              fillColor: color,
-              fillOpacity: 0.95,
-            }}
-            eventHandlers={onSelect ? { click: () => onSelect(r.id) } : undefined}
-            interactive={!!onSelect}
-          >
-            {onSelect && <Tooltip direction="top" offset={[0, -8]}>{label}</Tooltip>}
-          </CircleMarker>
-        )
-      })}
+      {reports.map((r) => (
+        <Pin key={r.id} r={r} selected={r.id === selectedId} onSelect={onSelect} />
+      ))}
     </MapContainer>
   )
 }

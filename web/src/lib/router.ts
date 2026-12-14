@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 //   #/capture          camera → review → submit
 //   #/reports          list of all reports
 //   #/reports/<id>     one report
+// The officials' repair desk is a separate app (admin/, port 3001).
 export type Route =
   | { page: 'home'; id: string | null } // id = report peeked on the map
   | { page: 'capture' }

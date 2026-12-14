@@ -1,22 +1,26 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { loadSafeEnv } from './vite.shared.ts'
+
+// Citizen app (http://localhost:5173). The officials' admin app has its own config: vite.admin.config.ts.
 
 export default defineConfig(({ mode }) => {
-  // Every VITE_ variable is copied into the public JavaScript. Refuse to build with a
-  // Supabase secret key (it bypasses all row-level security).
-  const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const leaked = Object.entries(env).filter(([, v]) => /^sb_secret_|service_role/.test(v)).map(([k]) => k)
-  if (leaked.length) {
-    throw new Error(
-      `${leaked.join(', ')} holds a Supabase SECRET key. Use the publishable key (sb_publishable_…) ` +
-        'and roll the secret key in Supabase → Project Settings → API Keys.',
-    )
-  }
+  const env = loadSafeEnv(mode, process.cwd())
 
   return {
+  server: { port: 5173, strictPort: true },
+  preview: { port: 5173, strictPort: true },
   plugins: [
     react(),
+    {
+      // Open the connection to Supabase while the JavaScript is still downloading.
+      name: 'preconnect-supabase',
+      transformIndexHtml: () =>
+        env.VITE_SUPABASE_URL
+          ? [{ tag: 'link', attrs: { rel: 'preconnect', href: new URL(env.VITE_SUPABASE_URL).origin, crossorigin: '' }, injectTo: 'head' }]
+          : [],
+    },
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -30,9 +34,42 @@ export default defineConfig(({ mode }) => {
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {
-        // Cache the app, the WebAssembly runtime and the 13 MB model so detection works offline.
-        globPatterns: ['**/*.{js,css,html,svg,wasm,mjs,onnx}'],
-        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        // Precache only the small app shell (~300 KB) so installing the service worker
+        // doesn't compete with the first visit. The 15 MB WebAssembly runtime and 13 MB
+        // model are cached the first time the camera uses them (runtime caching below).
+        globPatterns: ['**/*.{js,css,html,svg,mjs}'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\.(onnx|wasm)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'detector', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/') || url.pathname.startsWith('/samples/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'app-data', expiration: { maxEntries: 20 } },
+          },
+          {
+            // Map tiles: instant on repeat visits, refreshed in the background.
+            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'map-tiles',
+              expiration: { maxEntries: 600, maxAgeSeconds: 14 * 86400 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Pothole photos never change once uploaded (each has a unique file name).
+            urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/public/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'photos',
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 86400 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],
