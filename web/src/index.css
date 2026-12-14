@@ -1,0 +1,114 @@
+/* Design tokens. Surfaces: L0 page, L1 framed content, L2 raised overlays. */
+:root {
+  --vp-narrow: 375px;
+  --vp-medium: 768px;
+  --vp-wide: 1280px;
+
+  --l0: #f6f6f4;
+  --l1: #ffffff;
+  --l2: #ffffff;
+  --hover: #f1f1ee;
+  --border: #e3e2de;
+  --border-strong: #cfcdc7;
+  --text: #55534e;
+  --text-h: #15140f;
+  --muted: #8a877f;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #e8eefc;
+  --on-accent: #ffffff;
+  --ok: #15803d;
+  --ok-soft: #e7f5ec;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+
+  --sev-high: #dc2626;
+  --sev-medium: #ea7a12;
+  --sev-low: #d4a106;
+  --sev-none: #8a877f;
+  --fixed: #16a34a;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-1: 0 1px 2px rgb(21 20 15 / 0.06);
+  --shadow-2: 0 6px 24px rgb(21 20 15 / 0.12), 0 1px 3px rgb(21 20 15 / 0.08);
+
+  --topbar-h: 56px;
+  --hit: 44px;
+
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--l0);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --l0: #0f0f11;
+    --l1: #17171a;
+    --l2: #1e1e22;
+    --hover: #232328;
+    --border: #2c2c31;
+    --border-strong: #3a3a41;
+    --text: #b3b1ab;
+    --text-h: #f3f2ef;
+    --muted: #807e78;
+    --accent: #4f7df3;
+    --accent-hover: #3d6ae6;
+    --accent-soft: #1b2440;
+    --ok: #4ade80;
+    --ok-soft: #12291b;
+    --danger: #f87171;
+    --danger-soft: #2f1616;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 8px 28px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  color: var(--text-h);
+  letter-spacing: -0.01em;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

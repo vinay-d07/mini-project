@@ -1,0 +1,18 @@
+the project should be like 
+- a website whose home page consists of a map showing active report, zoomed banglore
+- a click image button there itself like snapchat
+- consequent pages showing all the nessary data like active reports etc
+
+
+the UI should be really good , use nessary skills.
+search for the data from the web(pwd or anything like that)
+
+
+
+
+
+
+
+
+
+supabase is depreciating anon key "Supabase is deprecating the anon and service_role keys in early 2027. Use the publishable (sb_publishable_xxx) and secret (sb_secret_xxx) keys instead. For the reasoning behind the change, see the announcement on GitHub."
