@@ -33,6 +33,7 @@ import RepairTimeline, { useUpdates } from '../../src/components/RepairTimeline.
 import ConfirmDialog from '../../src/components/ConfirmDialog.tsx'
 import MapView from '../../src/components/MapView.tsx'
 import { adminHref, type View } from './route.ts'
+import { ArrowUpRight, Download, Navigation, Search, X } from 'lucide-react'
 
 const CORPORATIONS = ['Central', 'East', 'North', 'South', 'West']
 
@@ -222,14 +223,12 @@ export default function Desk({ official, view, openId }: { official: Official; v
               })}
             </div>
             <label className="search">
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M16 16l4.5 4.5" />
-              </svg>
+              <Search size={16} aria-hidden />
               <span className="sr-only">Search</span>
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Road, area or ward" />
             </label>
             <button className="btn" onClick={exportCsv} disabled={rows.length === 0} title="Download this list as a spreadsheet">
+              <Download size={16} aria-hidden />
               Export CSV
             </button>
           </div>
@@ -267,7 +266,7 @@ export default function Desk({ official, view, openId }: { official: Official; v
                     const p = priority(r, now)
                     return (
                       <tr key={r.id} className={`row-link ${r.id === openId ? 'row-selected' : ''}`} onClick={() => navigate(adminHref(view, r.id))}>
-                        <td>
+                        <td className="c-prio">
                           {isOpen(r) ? (
                             <span className={`prio prio-${p.band}`} title={p.why}>
                               {PRIORITY_LABEL[p.band]}
@@ -277,7 +276,7 @@ export default function Desk({ official, view, openId }: { official: Official; v
                             <span className="muted">—</span>
                           )}
                         </td>
-                        <td>
+                        <td className="c-pothole">
                           <div className="cell-pothole">
                             <img src={r.photoUrl} alt="" loading="lazy" decoding="async" />
                             <div>
@@ -288,21 +287,24 @@ export default function Desk({ official, view, openId }: { official: Official; v
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td className="c-sev">
                           <ReportBadge r={{ ...r, status: 'active' }} />
                         </td>
-                        <td className="num">{r.upvotes}</td>
-                        <td>
+                        <td className="num c-conf">
+                          {r.upvotes}
+                          <span className="m-only"> confirmed</span>
+                        </td>
+                        <td className="c-time">
                           {status === 'open' || status === 'in_progress' ? (
                             <span title={new Date(r.createdAt).toLocaleString()}>{waitLabel(daysOpen(r, now))}</span>
                           ) : (
                             <time dateTime={r.updatedAt}>{timeAgo(r.updatedAt)}</time>
                           )}
                         </td>
-                        <td>
+                        <td className="c-status">
                           <StatusTag status={r.status} />
                         </td>
-                        <td>
+                        <td className="c-action">
                           <a
                             className="btn small"
                             href={adminHref(view, r.id)}
@@ -448,7 +450,7 @@ function Hotspots({ reports, now }: { reports: Report[]; now: number }) {
   return (
     <div className="table-frame">
       <div className="table-scroll">
-        <table className="table">
+        <table className="table hotspot-table">
           <thead>
             <tr>
               <th>Ward</th>
@@ -595,9 +597,7 @@ function UpdatePanel({
           <h2 id="sheet-title">{title}</h2>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close" disabled={busy}>
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <X size={18} aria-hidden />
         </button>
       </header>
 
@@ -615,12 +615,13 @@ function UpdatePanel({
             <p className="muted small">
               Reported {timeAgo(r.createdAt)} · {r.upvotes} {r.upvotes === 1 ? 'confirmation' : 'confirmations'}
             </p>
-            <p className="small">
+            <p className="sheet-links small">
               <a href={clientReportUrl(r.id)} target="_blank" rel="noreferrer">
                 Public page
-              </a>{' '}
-              ·{' '}
+                <ArrowUpRight size={13} aria-hidden />
+              </a>
               <a href={`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`} target="_blank" rel="noreferrer">
+                <Navigation size={13} aria-hidden />
                 Directions for the crew
               </a>
             </p>

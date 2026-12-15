@@ -11,6 +11,7 @@ import RepairTimeline, { fmtDate, useUpdates } from '../components/RepairTimelin
 import { STATUS_LABEL, isOpen } from '../lib/reports.ts'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import MapView from '../components/MapView.tsx'
+import { ArrowUpRight, ChevronRight } from 'lucide-react'
 
 type Tab = 'overview' | 'responsible'
 
@@ -133,7 +134,7 @@ export default function ReportDetailPage({ id }: { id: string }) {
     <main className="page detail" aria-labelledby="detail-title">
       <nav className="crumbs" aria-label="Breadcrumb">
         <a href={href.reports()}>Reports</a>
-        <span aria-hidden>›</span>
+        <ChevronRight size={14} aria-hidden />
         <span aria-current="page">{title}</span>
       </nav>
 
@@ -268,10 +269,11 @@ export default function ReportDetailPage({ id }: { id: string }) {
               <MapView reports={[r]} focus={{ lat: r.lat, lng: r.lng, zoom: 16 }} outline={outline} interactive={false} />
             </div>
             <p className="muted small">
-              {coords(r.lat, r.lng)}
+              <span className="mono">{coords(r.lat, r.lng)}</span>
               {r.accuracy ? ` · GPS accurate to ${Math.round(r.accuracy)} m` : ''} ·{' '}
               <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}`} target="_blank" rel="noreferrer">
                 Open in OpenStreetMap
+                <ArrowUpRight size={13} aria-hidden />
               </a>
             </p>
           </div>

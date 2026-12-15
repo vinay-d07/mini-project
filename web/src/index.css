@@ -1,70 +1,87 @@
-/* Design tokens. Surfaces: L0 page, L1 framed content, L2 raised overlays. */
+/* Design tokens, from DESIGN.md: a white canvas, 1px hairline borders instead of
+   shadows, near-black text, one blue accent, and black filled primary buttons.
+   Fonts are bundled (no Google Fonts request): Inter for everything, Geist Mono for numbers. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist-mono';
+
 :root {
   --vp-narrow: 375px;
   --vp-medium: 768px;
-  --vp-wide: 1280px;
+  --vp-wide: 1200px;
 
-  --l0: #f6f6f4;
-  --l1: #ffffff;
-  --l2: #ffffff;
-  --hover: #f1f1ee;
-  --border: #e3e2de;
-  --border-strong: #cfcdc7;
-  --text: #55534e;
-  --text-h: #15140f;
-  --muted: #8a877f;
+  /* Surfaces */
+  --l0: #ffffff; /* canvas */
+  --l1: #ffffff; /* cards */
+  --l2: #ffffff; /* popovers, sheets */
+  --paper: #f5f5f5; /* nested panels, segmented track */
+  --hover: #f5f5f5;
+  --border: #e5e5e5;
+  --border-strong: #d4d4d4;
+  --control: #c8c8c8; /* input outlines */
 
-  --accent: #1d4ed8;
+  /* Text */
+  --text-h: #0a0a0a;
+  --text: #262626;
+  --steel: #525252;
+  --muted: #737373;
+  --silver: #a3a3a3;
+
+  /* Brand + actions */
+  --accent: #2563eb; /* links, focus, active states */
   --accent-hover: #1e40af;
-  --accent-soft: #e8eefc;
-  --on-accent: #ffffff;
-  --ok: #15803d;
-  --ok-soft: #e7f5ec;
-  --danger: #b91c1c;
-  --danger-soft: #fdecec;
+  --accent-soft: #dbeafe;
+  --action: #0a0a0a; /* primary filled button */
+  --action-hover: #262626;
+  --on-action: #ffffff;
 
+  /* Status tints: small badges only, never large surfaces */
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #a16207;
+  --warn-soft: #fef9c3;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+
+  /* Severity (pins, dots) */
   --sev-high: #dc2626;
-  --sev-medium: #ea7a12;
-  --sev-low: #d4a106;
-  --sev-none: #8a877f;
+  --sev-medium: #ea580c;
+  --sev-low: #ca8a04;
+  --sev-none: #a3a3a3;
   --fixed: #16a34a;
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --shadow-1: 0 1px 2px rgb(21 20 15 / 0.06);
-  --shadow-2: 0 6px 24px rgb(21 20 15 / 0.12), 0 1px 3px rgb(21 20 15 / 0.08);
+  /* Shape */
+  --r-sm: 6px; /* inputs */
+  --r-md: 8px; /* buttons */
+  --r-lg: 12px; /* cards */
+  --r-xl: 16px; /* large cards, sheets */
+  --r-pill: 9999px;
 
-  --topbar-h: 56px;
-  --hit: 44px;
+  --shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-ring: 0 0 0 4px rgb(0 0 0 / 0.06);
+  --shadow-2: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+  --shadow-3: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.08);
+  --focus-ring: 0 0 0 3px rgb(37 99 235 / 0.2);
 
-  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
+  --font: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --topbar-h: 60px;
+  --hit: 40px;
+
+  font: 16px/1.5 var(--font);
+  font-feature-settings: 'cv11', 'ss01'; /* Inter: single-storey a, open digits */
+  color-scheme: light;
   color: var(--text);
   background: var(--l0);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-@media (prefers-color-scheme: dark) {
+/* Touch screens get 44px targets. */
+@media (pointer: coarse) {
   :root {
-    --l0: #0f0f11;
-    --l1: #17171a;
-    --l2: #1e1e22;
-    --hover: #232328;
-    --border: #2c2c31;
-    --border-strong: #3a3a41;
-    --text: #b3b1ab;
-    --text-h: #f3f2ef;
-    --muted: #807e78;
-    --accent: #4f7df3;
-    --accent-hover: #3d6ae6;
-    --accent-soft: #1b2440;
-    --ok: #4ade80;
-    --ok-soft: #12291b;
-    --danger: #f87171;
-    --danger-soft: #2f1616;
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 8px 28px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --hit: 44px;
   }
 }
 
@@ -76,6 +93,9 @@ body {
   margin: 0;
   width: 100%;
 }
+body {
+  -webkit-tap-highlight-color: transparent;
+}
 h1,
 h2,
 h3,
@@ -86,10 +106,15 @@ h1,
 h2,
 h3 {
   color: var(--text-h);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 a {
   color: var(--accent);
+  text-underline-offset: 3px;
+}
+::selection {
+  background: var(--accent-soft);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -102,6 +127,10 @@ a {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,7 @@
+import { ArrowUpRight, Camera } from 'lucide-react'
 import { href, type Route } from '../lib/router.ts'
 import { ADMIN_URL } from '../lib/links.ts'
+import BrandMark from './BrandMark.tsx'
 
 export default function TopBar({ route }: { route: Route }) {
   const onMap = route.page === 'home'
@@ -7,12 +9,7 @@ export default function TopBar({ route }: { route: Route }) {
   return (
     <header className="topbar">
       <a className="brand" href={href.home()} aria-label="Pothole Reporter, home">
-        <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
-          <rect width="32" height="32" rx="8" fill="var(--accent)" />
-          <ellipse cx="16" cy="19" rx="10" ry="5.5" fill="#0b1f5c" />
-          <ellipse cx="16" cy="18.2" rx="7" ry="3.4" fill="#020617" />
-          <path d="M16 5v6" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
+        <BrandMark />
         <span className="brand-text">
           <strong>Pothole Reporter</strong>
           <span>Bengaluru</span>
@@ -26,12 +23,14 @@ export default function TopBar({ route }: { route: Route }) {
           Reports
         </a>
         {/* The repair desk is a separate site for government officials. */}
-        <a href={ADMIN_URL} target="_blank" rel="noreferrer" title="Repair desk for government officials (opens the admin app)">
-          Officials<span aria-hidden>&nbsp;↗</span>
+        <a href={ADMIN_URL} target="_blank" rel="noreferrer" title="Repair desk for government officials (opens in a new tab)">
+          Officials
+          <ArrowUpRight size={14} aria-hidden />
         </a>
       </nav>
       {route.page === 'report' && (
-        <a className="btn primary topbar-cta" href={href.capture()}>
+        <a className="btn small topbar-cta" href={href.capture()}>
+          <Camera size={16} aria-hidden />
           Report a pothole
         </a>
       )}

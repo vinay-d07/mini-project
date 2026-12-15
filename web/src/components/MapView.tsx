@@ -24,14 +24,14 @@ function pinIcon(r: Report, selected: boolean): L.DivIcon {
     const color = fixed ? FIXED_COLOR : SEVERITY_COLOR[r.severity]
     const glyph = fixed ? '✓' : GLYPH[r.severity]
     const badge = working
-      ? `<circle cx="23" cy="6" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.5"/>
+      ? `<circle cx="23" cy="6" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>
          <path d="M21 8.2l3.2-3.2M23.4 4.4a1.5 1.5 0 1 0 1.4 1.4" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
       : ''
     icon = L.divIcon({
       className: `pin${selected ? ' pin-selected' : ''}${r.severity === 'high' && !fixed ? ' pin-high' : ''}`,
       html: `<svg viewBox="0 0 30 38" width="30" height="38" aria-hidden="true">
         <path d="M15 37C15 37 3 24.6 3 15.2A12 12 0 0 1 27 15.2C27 24.6 15 37 15 37Z" fill="${color}" stroke="#fff" stroke-width="2"/>
-        <text x="15" y="19.6" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${glyph}</text>
+        <text x="15" y="19.6" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="'Inter Variable',system-ui,sans-serif">${glyph}</text>
         ${badge}
       </svg>`,
       iconSize: [30, 38],
@@ -152,6 +152,7 @@ export default function MapView({
       attributionControl
     >
       <TileLayer
+        // Free OpenStreetMap tiles, toned down to near-grey in App.css so the coloured pins stand out.
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
@@ -163,7 +164,7 @@ export default function MapView({
         <GeoJSON
           key={JSON.stringify(outline.properties)}
           data={outline}
-          style={{ color: '#1d4ed8', weight: 2, fillColor: '#1d4ed8', fillOpacity: 0.06, dashArray: '6 4' }}
+          style={{ color: '#2563eb', weight: 2, fillColor: '#2563eb', fillOpacity: 0.06, dashArray: '6 4' }}
           interactive={false}
         />
       )}

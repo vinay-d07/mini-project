@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
         name: 'Pothole Reporter – Bengaluru',
         short_name: 'Potholes',
         description: 'Photograph a pothole, rate its severity and find who is responsible for the road.',
-        theme_color: '#1d4ed8',
+        theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
@@ -58,6 +58,12 @@ export default defineConfig(({ mode }) => {
               expiration: { maxEntries: 600, maxAgeSeconds: 14 * 86400 },
               cacheableResponse: { statuses: [0, 200] },
             },
+          },
+          {
+            // Fonts are bundled with hashed names, so they can be cached forever.
+            urlPattern: ({ request }) => request.destination === 'font',
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 12 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // Pothole photos never change once uploaded (each has a unique file name).

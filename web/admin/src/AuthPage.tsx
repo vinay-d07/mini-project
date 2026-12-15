@@ -1,5 +1,6 @@
 // Sign in / create account for officials: email + password.
 // Supabase mode uses Supabase Auth (free); demo mode keeps accounts in this browser.
+import { ListOrdered, MapPinned, Wrench } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { store } from '../../src/lib/store/index.ts'
 import type { Official } from '../../src/lib/reports.ts'
@@ -84,13 +85,27 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (o: Official) => 
 
   return (
     <main className="auth" aria-labelledby="auth-title">
+      <ul className="feature-pills" aria-label="What the repair desk does">
+        <li>
+          <ListOrdered size={16} className="tone-orange" aria-hidden />
+          Ranked work queue
+        </li>
+        <li>
+          <Wrench size={16} className="tone-green" aria-hidden />
+          Repair log with photos
+        </li>
+        <li>
+          <MapPinned size={16} className="tone-violet" aria-hidden />
+          Ward hotspots
+        </li>
+      </ul>
       <div className="auth-card">
         <div className="auth-head">
-          <p className="eyebrow">For government officials</p>
           <h1 id="auth-title">{mode === 'signin' ? 'Sign in to the repair desk' : 'Create your account'}</h1>
           <p className="muted">
-            Rank reported potholes, log repairs with photos, and track wards. Every update is shown on the public
-            report.
+            {mode === 'signin'
+              ? 'For officials of GBA and its city corporations. Every update you log is shown on the public report.'
+              : 'Use your work email. Your name and department are shown next to each update you log.'}
           </p>
         </div>
 

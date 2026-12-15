@@ -7,6 +7,8 @@ import type { Official } from '../../src/lib/reports.ts'
 import AuthPage from './AuthPage.tsx'
 import Desk from './Desk.tsx'
 import { adminHref, useAdminRoute } from './route.ts'
+import BrandMark from '../../src/components/BrandMark.tsx'
+import { ArrowUpRight, LogOut } from 'lucide-react'
 
 export default function AdminApp() {
   const route = useAdminRoute()
@@ -27,15 +29,10 @@ export default function AdminApp() {
     <div className="app admin-app">
       <header className="topbar">
         <a className="brand" href={adminHref('queue')} aria-label="Repair desk, home">
-          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
-            <rect width="32" height="32" rx="8" fill="var(--text-h)" />
-            <ellipse cx="16" cy="19" rx="10" ry="5.5" fill="#0b1f5c" />
-            <ellipse cx="16" cy="18.2" rx="7" ry="3.4" fill="#020617" />
-            <path d="M16 5v6" stroke="var(--l1)" strokeWidth="2.4" strokeLinecap="round" />
-          </svg>
+          <BrandMark tone="dark" />
           <span className="brand-text">
             <strong>Repair desk</strong>
-            <span>Pothole Reporter · Officials</span>
+            <span>Pothole Reporter for officials</span>
           </span>
         </a>
         <div className="admin-user">
@@ -48,12 +45,14 @@ export default function AdminApp() {
               </span>
             </span>
           )}
-          <a className="btn small" href={CLIENT_URL} target="_blank" rel="noreferrer">
-            Citizen app<span aria-hidden> ↗</span>
+          <a className="btn small ghost" href={CLIENT_URL} target="_blank" rel="noreferrer" title="Opens in a new tab">
+            Citizen app
+            <ArrowUpRight size={16} aria-hidden />
           </a>
           {official && (
-            <button className="btn small" onClick={signOut}>
-              Sign out
+            <button className="btn small sign-out" onClick={signOut} aria-label="Sign out" title="Sign out">
+              <LogOut size={15} aria-hidden />
+              <span className="hide-sm">Sign out</span>
             </button>
           )}
         </div>

@@ -2,6 +2,7 @@
 // potholes in Bengaluru right now? Actions link out (capture, report detail).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Map as LMap } from 'leaflet'
+import { ArrowRight, Camera, LocateFixed, Minus, Plus, X } from 'lucide-react'
 import MapView from '../components/MapView.tsx'
 import { ReportBadge, StatusTag } from '../components/Severity.tsx'
 import { useReports } from '../lib/useReports.ts'
@@ -105,7 +106,7 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
                 <dd className={high ? 'kpi-danger' : ''}>{high}</dd>
               </div>
               <div>
-                <dt>Fixed, 30 days</dt>
+                <dt>Fixed in 30d</dt>
                 <dd>{fixed30}</dd>
               </div>
             </dl>
@@ -144,7 +145,7 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
             ) : (
               <a className="summary-link" href={href.reports()}>
                 See all reports
-                <span aria-hidden>→</span>
+                <ArrowRight size={16} aria-hidden />
               </a>
             )}
           </>
@@ -152,21 +153,14 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
       </section>
 
       <div className="map-tools">
-        <button className="icon-btn" onClick={() => map?.zoomIn()} aria-label="Zoom in" title="Zoom in">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+        <button className="icon-btn zoom-btn" onClick={() => map?.zoomIn()} aria-label="Zoom in" title="Zoom in">
+          <Plus size={18} aria-hidden />
         </button>
-        <button className="icon-btn" onClick={() => map?.zoomOut()} aria-label="Zoom out" title="Zoom out">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M5 12h14" />
-          </svg>
+        <button className="icon-btn zoom-btn" onClick={() => map?.zoomOut()} aria-label="Zoom out" title="Zoom out">
+          <Minus size={18} aria-hidden />
         </button>
         <button className="icon-btn" onClick={locateMe} disabled={locating} aria-label="Show my location" title="Show my location">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-          </svg>
+          <LocateFixed size={18} aria-hidden />
         </button>
       </div>
       {locateError && (
@@ -177,27 +171,23 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
 
       {!peek && (
         <a
-          className="shutter"
+          className="report-cta"
           href={href.capture()}
-          aria-label="Report a pothole: open camera"
           // Start loading the camera page and detector as soon as the finger lands.
           onPointerEnter={warmUpCamera}
           onPointerDown={warmUpCamera}
           onFocus={warmUpCamera}
         >
-          <span className="shutter-ring" aria-hidden>
-            <span className="shutter-core" />
-          </span>
-          <span className="shutter-caption">Snap a pothole</span>
+          <Camera size={20} aria-hidden />
+          Report a pothole
         </a>
       )}
 
       {peek && (
         <aside className="peek" aria-labelledby="peek-title">
+          <span className="sheet-grip" aria-hidden />
           <button className="icon-btn peek-close" onClick={closePeek} aria-label="Close">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <X size={18} aria-hidden />
           </button>
           <img className="peek-photo" src={peek.photoUrl} alt="Reported pothole" />
           <div className="peek-body">
@@ -206,14 +196,15 @@ export default function HomePage({ peekId }: { peekId: string | null }) {
               {peek.status === 'in_progress' && <StatusTag status="in_progress" />}
             </div>
             <h2 id="peek-title">{peek.address ?? coords(peek.lat, peek.lng)}</h2>
-            <p className="muted">
+            <p className="muted small">
               {peek.area ? `Ward ${peek.area.ward} ${peek.area.wardName} · ${corporationName(peek.area.corporation)}` : 'Ward not identified'}
             </p>
-            <p className="muted">
+            <p className="muted small">
               Reported {timeAgo(peek.createdAt)} · {peek.upvotes} {peek.upvotes === 1 ? 'confirmation' : 'confirmations'}
             </p>
             <a className="btn primary" href={href.report(peek.id)}>
-              View details and who's responsible
+              View details and who’s responsible
+              <ArrowRight size={16} aria-hidden />
             </a>
           </div>
         </aside>

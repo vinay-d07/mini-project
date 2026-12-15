@@ -9,9 +9,9 @@ export const SEVERITY_LABEL: Record<SeverityLevel, string> = {
 
 export const SEVERITY_COLOR: Record<SeverityLevel, string> = {
   high: '#dc2626',
-  medium: '#f97316',
-  low: '#eab308',
-  none: '#71717a',
+  medium: '#ea580c',
+  low: '#ca8a04',
+  none: '#a3a3a3',
 }
 export const FIXED_COLOR = '#16a34a'
 

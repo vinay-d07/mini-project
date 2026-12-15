@@ -6,6 +6,7 @@ import { coords, timeAgo } from '../lib/format.ts'
 import { href, navigate } from '../lib/router.ts'
 import type { SeverityLevel } from '../lib/severity.ts'
 import { ReportBadge, StatusTag } from '../components/Severity.tsx'
+import { ArrowDown, ArrowUp, Camera, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
 
 type SortKey = 'severity' | 'reported' | 'confirmations' | 'ward'
 // 'open' = reported or repair in progress (still on the road).
@@ -115,7 +116,7 @@ export default function ReportsPage() {
       <button className="th-sort" onClick={() => sortBy(k)}>
         {children}
         <span className="sort-ind" aria-hidden>
-          {sort.key === k ? (sort.dir === 1 ? '↑' : '↓') : ''}
+          {sort.key === k && (sort.dir === 1 ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
         </span>
       </button>
     </th>
@@ -129,17 +130,15 @@ export default function ReportsPage() {
           <p className="muted">Every pothole reported in Bengaluru, with its ward and the body responsible for the road.</p>
         </div>
         <a className="btn primary" href={href.capture()}>
+          <Camera size={16} aria-hidden />
           Report a pothole
         </a>
       </header>
 
       <div className="toolbar">
         <label className="search">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="M16 16l4.5 4.5" />
-          </svg>
-          <span className="search-label">Search</span>
+          <Search size={16} aria-hidden />
+          <span className="sr-only">Search</span>
           <input
             ref={searchRef}
             type="search"
@@ -155,6 +154,7 @@ export default function ReportsPage() {
 
         <div className="filters" ref={filtersRef}>
           <button className="btn" aria-expanded={filtersOpen} aria-controls="filters-panel" onClick={() => setFiltersOpen((o) => !o)}>
+            <SlidersHorizontal size={16} aria-hidden />
             Filters{filterCount > 0 && <span className="count">{filterCount}</span>}
           </button>
           {filtersOpen && (
@@ -204,7 +204,7 @@ export default function ReportsPage() {
           {chips.map((c) => (
             <button key={c.label} className="chip" onClick={c.clear} aria-label={`Remove filter ${c.label}`}>
               {c.label}
-              <span aria-hidden>×</span>
+              <X size={14} aria-hidden />
             </button>
           ))}
           <button className="link" onClick={() => setF({ status: 'all', severity: [], corporation: [] })}>
@@ -215,7 +215,7 @@ export default function ReportsPage() {
 
       <div className="table-frame">
         <div className="table-scroll">
-          <table className="table">
+          <table className="table reports-table">
             <thead>
               <tr>
                 <th>Pothole</th>
@@ -231,7 +231,7 @@ export default function ReportsPage() {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id} className="row-link" onClick={() => navigate(href.report(r.id))}>
-                  <td>
+                  <td className="c-pothole">
                     <div className="cell-pothole">
                       <img src={r.photoUrl} alt="" loading="lazy" decoding="async" />
                       <a href={href.report(r.id)} onClick={(e) => e.stopPropagation()}>
@@ -239,7 +239,7 @@ export default function ReportsPage() {
                       </a>
                     </div>
                   </td>
-                  <td>
+                  <td className="c-ward">
                     {r.area ? (
                       <>
                         <span className="cell-main">{r.area.wardName}</span>
@@ -251,27 +251,34 @@ export default function ReportsPage() {
                       <span className="muted">Not identified</span>
                     )}
                   </td>
-                  <td>
+                  <td className="c-sev">
                     <div className="badge-stack">
                       <ReportBadge r={r} />
                       {r.status === 'in_progress' && <StatusTag status="in_progress" />}
                     </div>
                   </td>
-                  <td className="num">{r.upvotes}</td>
-                  <td>
+                  <td className="num c-conf">
+                    {r.upvotes}
+                    <span className="m-only"> {r.upvotes === 1 ? 'confirmation' : 'confirmations'}</span>
+                  </td>
+                  <td className="c-time">
                     <time dateTime={r.createdAt} title={new Date(r.createdAt).toLocaleString()}>
                       {timeAgo(r.createdAt)}
                     </time>
                   </td>
                   <td className="col-chevron" aria-hidden>
-                    ›
+                    <ChevronRight size={18} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          {reports === null && !error && <p className="table-state">Loading reports…</p>}
+          {reports === null && !error && <div className="table-state" aria-busy="true">
+              <div className="skeleton skeleton-line" />
+              <div className="skeleton skeleton-line" />
+              <div className="skeleton skeleton-line" />
+            </div>}
           {error && (
             <p className="table-state error-text" role="alert">
               {error}{' '}
@@ -287,6 +294,7 @@ export default function ReportsPage() {
                   <strong>No reports yet</strong>
                   <p>Reported potholes appear here with their ward and severity.</p>
                   <a className="btn primary" href={href.capture()}>
+                    <Camera size={16} aria-hidden />
                     Report a pothole
                   </a>
                 </>

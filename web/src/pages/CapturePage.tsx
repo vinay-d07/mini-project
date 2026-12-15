@@ -18,6 +18,7 @@ import { href, navigate } from '../lib/router.ts'
 import { announceReportsChanged } from '../lib/useReports.ts'
 import { SeverityBadge } from '../components/Severity.tsx'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import { Image as ImageIcon, X } from 'lucide-react'
 
 type Cam = { state: 'starting' } | { state: 'live' } | { state: 'unavailable'; reason: string }
 type Geo = { state: 'locating' } | { state: 'ok'; fix: GeoFix } | { state: 'error'; message: string }
@@ -240,9 +241,7 @@ export default function CapturePage() {
 
         <div className="camera-top">
           <a className="cam-btn" href={href.home()} aria-label="Close camera">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <X size={22} aria-hidden />
           </a>
           <p className="cam-hint" role="status">
             {busy
@@ -283,11 +282,7 @@ export default function CapturePage() {
 
         <div className="camera-bottom">
           <button className="cam-btn" onClick={() => galleryRef.current?.click()} disabled={busy || !modelReady} aria-label="Choose a photo from gallery">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3 16l5-5 4 4 3-3 6 6" />
-              <circle cx="16" cy="9" r="1.5" />
-            </svg>
+            <ImageIcon size={22} aria-hidden />
           </button>
           <button
             className={`shutter-btn ${liveCount > 0 ? 'found' : ''}`}
@@ -312,9 +307,7 @@ export default function CapturePage() {
     <main className="form-page" aria-labelledby="review-title">
       <div className="form-head">
         <button className="icon-btn" onClick={() => setConfirmDiscard(true)} aria-label="Discard and close">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <X size={18} aria-hidden />
         </button>
         <div>
           <p className="eyebrow">Step 2 of 2</p>
@@ -368,7 +361,7 @@ export default function CapturePage() {
                 {place.state === 'ok' ? (place.place.address ?? 'Address not found') : 'Looking up the address…'}
               </p>
               <p className="muted">
-                {geo.fix.lat.toFixed(5)}, {geo.fix.lng.toFixed(5)} · accurate to {Math.round(geo.fix.accuracy)} m
+                <span className="mono">{geo.fix.lat.toFixed(5)}, {geo.fix.lng.toFixed(5)}</span> · accurate to {Math.round(geo.fix.accuracy)} m
               </p>
               {place.state === 'ok' && (
                 <p className="muted">
